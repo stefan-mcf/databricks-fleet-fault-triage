@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 728 354" width="728" height="354" role="img" aria-labelledby="title desc">
+  <title id="title">Specialist referrals and scored APS faults</title>
+  <desc id="desc">Both bars use one unit per case. Of 656 specialist referrals, 346 were APS faults and 310 were other faults. Of 368 scored APS faults, 346 reached the specialist and 22 went to general review. The 128 abstentions are excluded.</desc>
+  <defs>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#e1e6e7"/>
+      <path d="M-1 1l2-2M0 8l8-8M7 9l2-2" stroke="#92a6af" stroke-width="1.5"/>
+    </pattern>
+  </defs>
+  <rect x=".5" y=".5" width="727" height="353" fill="#f1f3f3" stroke="#b3babb"/>
+  <g fill="#121617" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+    <g font-family="SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" letter-spacing="1.3" fill="#354d59">
+      <text x="36" y="34">SM SYSTEMS</text>
+      <text x="692" y="34" text-anchor="end">FLEET FAULT TRIAGE / APS</text>
+    </g>
+    <path d="M36 51H692M36 301H692" stroke="#a2abad"/>
+    <path d="M36 111V267 M692 111V267" stroke="#c4cbcc" stroke-dasharray="3 4"/>
+    <path d="M382 100V278" stroke="#496577" stroke-dasharray="3 3"/>
+    <g font-size="24" font-weight="650" letter-spacing="-.5">
+      <text x="36" y="92">Specialist referrals</text><text x="692" y="92" text-anchor="end">656</text>
+      <text x="36" y="203">Scored APS faults</text><text x="692" y="203" text-anchor="end">368</text>
+    </g>
+    <g fill="#283c46">
+      <rect x="36" y="110" width="346" height="48"/>
+      <rect x="36" y="221" width="346" height="48"/>
+    </g>
+    <g fill="url(#hatch)">
+      <rect x="382" y="110" width="310" height="48"/>
+      <rect x="382" y="221" width="22" height="48"/>
+    </g>
+    <g fill="none" stroke="#354b55">
+      <path d="M382 110H692V158H382M382 221H404V269H382"/>
+      <path d="M404 245h30"/>
+    </g>
+    <g font-size="24" font-weight="600" text-anchor="middle">
+      <text x="209" y="141" fill="#fff">346 APS faults</text>
+      <text x="537" y="141" stroke="#e1e6e7" stroke-width="5" paint-order="stroke">310 other faults</text>
+      <text x="209" y="252" fill="#fff">346 referred</text>
+      <text x="446" y="252" text-anchor="start">22 missed</text>
+    </g>
+    <text x="36" y="334" font-size="21" fill="#384345">15,872 scored records  ·  128 abstentions excluded</text>
+  </g>
+</svg>

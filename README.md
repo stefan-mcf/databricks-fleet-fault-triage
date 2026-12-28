@@ -4,100 +4,99 @@
 
 **Machine learning for routing recorded heavy-truck faults to the right review queue.**
 
-When a truck fault is already recorded, a reviewer needs to decide whether it warrants an **Air Pressure System (APS)** specialist, belongs in general component review, or needs better data first. Fleet Fault Triage tests that decision on the public Scania benchmark. The project spans data preparation, model selection and calibration, a frozen external evaluation, and managed batch scoring on **Azure Databricks** with **MLflow**, **Unity Catalog** and **Delta Lake**.
+A recorded truck fault may require an **Air Pressure System (APS)** specialist, general component review or better input data. Fleet Fault Triage evaluates that routing decision on Scania’s public benchmark. The project covers data validation, model selection and calibration in Python and scikit-learn, followed by training and batch scoring on **Azure Databricks** with MLflow, Unity Catalog and Delta Lake.
 
-On the frozen test, the classifier flagged **346 of 368 scored APS cases**. The same queue contained **310 other recorded faults**, making the cost of high recall visible. The system abstained on 128 incomplete records.
+On the external test, the classifier referred **346 of 368 scored APS faults** to specialists. The **656 referrals** also included **310 other faults**. The remaining **22 scored APS faults** went to general review. A further 128 records lacked enough data for a score.
 
 [Engineering case study](docs/case-study.md) · [Benchmark results](#measured-external-benchmark) · [Databricks implementation](docs/databricks.md) · [Run the demo](#run-the-synthetic-demo)
 
 ## The triage problem
 
-The benchmark describes each recorded fault with 170 anonymised numeric predictors. A quality check runs before scoring, and eligible records are routed using a threshold chosen on training-side data.
+Each record contains **170 anonymised numeric predictors**. The input check runs first. Eligible records receive a calibrated APS probability, which determines the [review route](src/fleet_fault_triage/scoring.py#L26-L60).
 
 | Review route | Decision |
 | :--- | :--- |
-| **APS review** | Refer an eligible record for specialist review when its calibrated score reaches the frozen threshold. |
+| **APS review** | Refer the case to a specialist when its score reaches the fixed threshold of approximately **0.02764**. |
 | **Other fault review** | Route an eligible record below the threshold to general component review. |
-| **Insufficient evidence** | Hold a record for input review when missing predictors exceed the training-derived 47.06% cutoff. Count it in coverage as an abstention. |
+| **Insufficient evidence** | Hold the case for input review when **more than 80 of 170** predictors are missing. This training-derived limit (47.06%) keeps abstentions visible in coverage. |
 
-Both benchmark classes represent recorded faults. The data lacks vehicle identity, operating periods and time to failure, so the evidence applies to retrospective fault-family triage. [Method and limitations](docs/limitations.md)
+**Scope.** Both classes represent recorded faults. The dataset has no healthy-fleet comparison group, vehicle identifiers or time-to-failure information. It supports retrospective triage only. [Method and limitations](docs/limitations.md)
 
 ## Scope and architecture
 
-The training data was split by exact duplicate group. Separate partitions supported model fitting, calibration and threshold selection. The 16,000-record external test was reserved and used once after the recipe and threshold were frozen.
+The **60,000 training records** were split by exact feature group so identical inputs stayed together. Separate partitions supported fitting, calibration and threshold selection. After the model and threshold were fixed, the classifier was **evaluated once** on the 16,000 external test records.
 
 ```mermaid
-flowchart LR
-    subgraph DEV["1. Training-side development (60,000 records)"]
-        A["Validate schema &<br/>duplicate-group split"] --> B["Compare 14 configs,<br/>calibrate & freeze threshold"]
-    end
-
-    subgraph CLOUD["2. Azure Databricks delivery"]
-        B --> C["Single-node CPU wheel job<br/>MLflow + Delta tables"]
-        C --> D["11,910-row parity check<br/>& UC v1 READY"]
-    end
-
-    subgraph EVAL["3. One-use external evaluation"]
-        D --> E["Consume 16,000-record test once<br/>(no retuning or selection feedback)"]
-    end
-
-    subgraph DOWN["4. Downstream scoring & local controls"]
-        D --> F["Delta batch scoring replay<br/>119 scores + 1 abstention"]
-        D -. "separate study (rejected)" .-> G["Investigation assistant<br/>(draft briefs only; no actions)"]
-    end
+flowchart TB
+    A["60,000 training records<br/>Group exact duplicates"] --> B["Development<br/>42,000 records"]
+    A --> C["Calibration<br/>6,000 records"]
+    A --> D["Decision<br/>12,000 records"]
+    B --> R["Select model, calibrate and freeze threshold"]
+    C --> R
+    D --> R
+    R --> E["Azure Databricks · single CPU node<br/>Check 11,910 scores against local predictions"]
+    E --> F["MLflow reload check<br/>Unity Catalog v1 READY"]
+    F --> G["External test · one evaluation<br/>15,872 scores + 128 abstentions"]
+    F --> H["Delta replay · training cases<br/>119 scores + 1 abstention"]
+    classDef default fill:#f1f3f3,stroke:#536974,color:#121617
+    classDef verified fill:#d9e3e7,stroke:#354d59,color:#121617
+    class E,F verified
 ```
 
-| Workstream | What was built and contributed | Representative code | Recorded evidence / demo |
+| Workstream | Engineering decisions | Implementation | Evidence |
 | :--- | :--- | :--- | :--- |
-| **Data contracts & splits** | Strict schema/numeric parsing, quarantine accounting, exact-duplicate `group_id` isolation across development/calibration/decision splits, and a 99th-percentile missingness cutoff | [data.py](src/fleet_fault_triage/data.py) · [contracts.py](src/fleet_fault_triage/contracts.py) | [Methodology](docs/methodology.md#data-and-partitioning) |
-| **Model comparison & freeze** | 14 fixed configurations over 5 duplicate-group-aware folds, `HistGradientBoostingClassifier` selection, separate sigmoid calibration and threshold freeze on the decision partition | [model.py](src/fleet_fault_triage/model.py) | [Methodology](docs/methodology.md#model-selection-and-freeze) |
-| **One-use external benchmark** | Hash-verified single-consumption reservation, scored-record metrics with 95% Wilson intervals, explicit abstention accounting and scored-row overlap verification | [evaluation.py](src/fleet_fault_triage/evaluation.py#L34) | [Benchmark extract](evidence/classifier-benchmark.json) |
-| **Azure Databricks delivery** | Bounded single-node CPU wheel jobs, runtime workspace/principal guards, Delta `training`/`fit_attempts` mirroring, MLflow lineage, 11,910-row parity check and Unity Catalog v1 `READY` | [databricks.yml](databricks.yml) · [cloud.py](src/fleet_fault_triage/cloud.py#L282) · [cloud_tasks.py](src/fleet_fault_triage/cloud_tasks.py) | [Delivery extract](evidence/databricks-delivery.json) · [Databricks notes](docs/databricks.md) |
-| **Governed Delta scoring** | Label-free feature-allowlist scoring, explicit abstention routing, managed Delta payload persistence and saved-payload hash readback under a serial scorer job | [cloud.py](src/fleet_fault_triage/cloud.py#L375) · [scoring.py](src/fleet_fault_triage/scoring.py) | [Scoring extract](evidence/delta-scoring.json) |
-| **Lifecycle & local controls** | Idempotent batch commits, append-only hash-chained review corrections, gated promotion/rollback contracts and label-gated monitoring checks | [lifecycle.py](src/fleet_fault_triage/lifecycle.py) · [monitoring.py](src/fleet_fault_triage/monitoring.py) · [rehearsal.py](src/fleet_fault_triage/rehearsal.py) | [Synthetic demo](#run-the-synthetic-demo) |
-| **Investigation assistant (separate)** | Bounded retrieval and deterministic-fact brief assembly evaluated on 40 outcomes per method; rejected on completeness failures and never given equipment-action authority | [investigation.py](src/fleet_fault_triage/investigation.py) | [Assistant status](evidence/assistant-status.json) · [Release decision](docs/case-study.md#the-release-decision) |
+| **Data contracts and splits** | Validate schema and numeric inputs, account for quarantined rows and keep exact duplicates together. Derive the missing-data limit from the 99th percentile of the development set. | [Data](src/fleet_fault_triage/data.py) · [Contracts](src/fleet_fault_triage/contracts.py) | [Partitions](docs/methodology.md#data-and-partitioning) |
+| **Model selection and calibration** | Compare **14 configurations** across five grouped folds. Calibrate the selected histogram gradient boosting model with a sigmoid and fix the threshold on a separate partition. | [Model](src/fleet_fault_triage/model.py) | [Selection rule](docs/methodology.md#model-selection-and-freeze) |
+| **External evaluation** | Reserve the test file by hash before parsing it. Check for exact feature overlap on scored rows and report uncertainty alongside coverage. | [Evaluator](src/fleet_fault_triage/evaluation.py#L34-L137) | [Benchmark](evidence/classifier-benchmark.json) |
+| **Azure Databricks** | Run a packaged Python job on one CPU node. Check the workspace and identity, verify the Delta training copy, record fits and compare predictions before registration. | [Jobs](databricks.yml) · [Training](src/fleet_fault_triage/cloud.py#L282) | [Delivery](evidence/databricks-delivery.json) |
+| **Delta batch scoring** | Accept only the ordered feature list and record ID. Preserve abstentions, write one batch payload and verify its hash on readback. | [Scorer](src/fleet_fault_triage/scoring.py) · [Storage](src/fleet_fault_triage/cloud.py#L375-L419) | [Replay](evidence/delta-scoring.json) |
+| **Local lifecycle controls** | Check repeat submissions, append-only review corrections, blocked promotion, rollback and monitoring that requires labels. | [Lifecycle](src/fleet_fault_triage/lifecycle.py) · [Monitoring](src/fleet_fault_triage/monitoring.py) | [Local demo](#run-the-synthetic-demo) |
+| **Investigation assistant** | Restrict retrieval and draft briefs to approved sources. A separate hosted study assessed two retrieval methods and rejected both for omissions. | [Local module](src/fleet_fault_triage/investigation.py) | [Study](evidence/assistant-status.json) · [Decision](docs/case-study.md#the-release-decision) |
 
 ## Measured external benchmark
 
-The benchmark measured classification on **15,872 scored records**. Coverage accounts for all 16,000 inputs, including the 128 abstentions.
+A missed APS fault carries **50 times the benchmark penalty** of an unnecessary referral. The threshold search minimised `10 × FP + 500 × FN` with a recall floor of **85%**. The weights are benchmark units and carry no monetary value.
+
+**Recall** measures how many scored APS faults reached the specialist. **Precision** measures how many cases in that queue were APS faults.
 
 | Metric | Result | Denominator / scope |
 | :--- | ---: | :--- |
-| **Scoring coverage** | **99.2%** | 15,872 scored of 16,000 input records (128 abstentions; 0 quarantined) |
-| **Recall** | **94.02%** | 346 / 368 scored APS records (95% Wilson CI: 91.11%–96.02%) |
-| **Precision** | **52.74%** | 346 / 656 scored records flagged for APS review (95% Wilson CI: 48.92%–56.54%) |
+| **Scoring coverage** | **99.2%** | 15,872 scored of 16,000 input records (128 abstentions, 0 quarantined) |
+| **Recall** | **94.02%** | 346 / 368 scored APS records (95% Wilson interval 91.11%–96.02%) |
+| **Precision** | **52.74%** | 346 / 656 scored records flagged for APS review (95% Wilson interval 48.92%–56.54%) |
 | **Average precision** | **0.9091** | 15,872 scored records |
-| **Confusion counts (TP / FP / FN / TN)** | **346 / 310 / 22 / 15,194** | Sum = 15,872 scored records |
+| **Confusion counts (TP / FP / FN / TN)** | **346 / 310 / 22 / 15,194** | All 15,872 scored records |
 | **Exact-feature cross-file overlap** | **0 rows** | Checked across the 15,872 scored test records (128 unscored excluded) |
 
-![Frozen external benchmark confusion matrix and scored-record metrics with 95 percent Wilson intervals and 99.2 percent coverage across 16,000 Scania APS test records](assets/benchmark.png)
+![The same 346 correctly referred APS faults account for 346 of 656 specialist referrals and 346 of 368 scored APS faults. There were 310 unnecessary referrals and 22 missed APS faults.](assets/aps-routing.svg)
 
-*Left: scored-record routing counts across 15,872 eligible records. Right: scored-record recall, precision (with 95% Wilson intervals) and average precision separated from 16,000-record input coverage.*
+**Review workload.** At this threshold, the specialist queue contained about **1.9 referrals per correctly flagged APS fault**. A workshop would need to assess that volume against its own staffing and the consequences of missed cases.
 
-![Triage queue tradeoff showing 346 confirmed APS faults and 310 other recorded faults among 656 APS review flags alongside 346 captured and 22 missed cases among 368 scored APS records](assets/review-tradeoff.png)
-
-At this threshold, the benchmark produced about **1.9 review flags per correctly flagged APS case**. Another 22 scored APS cases fell into the other-fault route. [Methodology](docs/methodology.md) · [Benchmark evidence](evidence/classifier-benchmark.json)
+[Confusion matrix and confidence intervals](assets/benchmark.png) · [Original queue analysis](assets/review-tradeoff.png) · [Methodology](docs/methodology.md) · [Benchmark evidence](evidence/classifier-benchmark.json)
 
 ## Databricks delivery and engineering controls
 
-The frozen scikit-learn recipe ran on a single CPU node. Databricks handled job orchestration, tracking, registration and Spark/Delta persistence.
+Scikit-learn trained the model on a single CPU node. Databricks supplied job orchestration, tracking, registration and Spark/Delta persistence.
 
-| Engineering control | Observed historical evidence | Inspect |
+| Engineering control | Recorded result | Inspect |
 | :--- | :--- | :--- |
-| **Training and registration** | Completed wheel job, MLflow run and dataset metadata, and Unity Catalog version 1 in `READY` state. | [Delivery evidence](evidence/databricks-delivery.json) · [Training code](src/fleet_fault_triage/cloud.py#L282) |
-| **Prediction continuity** | Compared local and reloaded cloud model predictions on **11,910 records** before registration. Maximum absolute difference was **2.22e-16**. | [Delivery evidence](evidence/databricks-delivery.json) |
-| **Delta scoring and readback** | Persisted **119 scores and one abstention** in a replay of training records, then read back and verified the saved payload. | [Scoring evidence](evidence/delta-scoring.json) · [Scoring code](src/fleet_fault_triage/cloud.py#L375) |
-| **Execution and access controls** | Separate trainer, evaluator and scorer identities, bounded jobs and no automatic retries. | [Job bundle](databricks.yml) · [Task guards](src/fleet_fault_triage/cloud_tasks.py) |
+| **Training and lineage** | A Python wheel job verified the Delta training copy and logged the recipe, input metadata and fit history with MLflow and Delta. | [Training](src/fleet_fault_triage/cloud.py#L282-L346) · [Delivery](evidence/databricks-delivery.json) |
+| **Local and Azure predictions** | Across **11,910 eligible decision records**, the maximum absolute difference between the local reference and the freshly fitted Azure model was **`2.22e-16`**. | [Comparison](src/fleet_fault_triage/cloud.py#L347-L362) · [Evidence](evidence/databricks-delivery.json) |
+| **MLflow reload and registration** | The reloaded model’s predictions matched the Azure predictions from before saving within **`1e-6`**. Unity Catalog then registered version 1 in **`READY`** state. | [Reload check](src/fleet_fault_triage/cloud.py#L347-L362) · [Registry](docs/databricks.md) |
+| **Delta scoring and readback** | A replay of **120 training cases** produced **119 scores and one abstention**. The scorer read back the single saved batch and verified its hash. | [Scoring](src/fleet_fault_triage/cloud.py#L375-L419) · [Replay](evidence/delta-scoring.json) |
+| **Execution and access** | Separate trainer, evaluator and scorer identities, serial jobs, time limits and zero automatic retries. | [Bundle](databricks.yml) · [Guards](src/fleet_fault_triage/cloud_tasks.py#L18-L65) |
 
-The replay verified persistence and serial batch behaviour. The external benchmark supplies the model-quality results. Native promotion and rollback remain open. [Databricks implementation](docs/databricks.md) · [Registered model preservation](evidence/preservation.json)
+The replay verified storage and retrieval under serial execution. Only the external test measured model quality. Native promotion and rollback remain unverified. [Databricks implementation](docs/databricks.md) · [Registered model preservation](evidence/preservation.json)
 
-## Separate assistant study: why it was rejected
+## Separate assistant study
 
-The project also tested a retrieval-assisted tool for drafting investigation briefs. Both independent AI reviews found **18 of 25 answerable cases complete** for each retrieval method. The study rejected both methods because critical parts of answers were missing even when the facts and numbers they did provide were correct. The later candidate reached local testing only. [Release decision](docs/case-study.md#the-release-decision) · [Assistant evidence](evidence/assistant-status.json)
+A downstream assistant drafted investigation briefs from approved sources. Two independent AI reviews each examined **40 outcomes per method**. Both found that keyword and hybrid retrieval each produced only **18 complete responses out of 25 answerable cases**.
+
+**Release decision.** Both methods failed the completeness requirement. The cited facts could be accurate while required parts of the brief were missing. Human acceptance remains outstanding. A later candidate reached local checks only. [Decision and review criteria](docs/case-study.md#the-release-decision) · [Assistant evidence](evidence/assistant-status.json)
 
 ## Run the synthetic demo
 
-Requires Python 3.12 and [uv](https://docs.astral.sh/uv/). Dependency installation requires internet access; the demo itself uses no network, cloud credentials, Scania data, fitted research model or language model.
+Requires **Git**, **Make**, **Python 3.12** and [uv](https://docs.astral.sh/uv/). Installation requires internet access. The demo runs locally without cloud credentials, Scania data, trained research weights or a language model.
 
 ```sh
 git clone https://github.com/stefan-mcf/databricks-fleet-fault-triage.git
@@ -107,16 +106,20 @@ make demo
 make check
 ```
 
-`make demo` runs [rehearsal.py](src/fleet_fault_triage/rehearsal.py) into a fresh timestamped folder under `outputs/`. It generates three explicitly synthetic cases covering `aps_review`, `other_fault_review` and `insufficient_evidence`, then verifies idempotent batch replay, label-column rejection, append-only hash-chained review correction across store reopen, stale-review rejection, denied promotion, local rollback, out-of-scope investigation denial and synthetic monitoring/FinOps outputs. These are **local synthetic controls**, not historical cloud execution, benchmark accuracy, native Unity Catalog promotion or human acceptance.
+Open **`case-review.html`** in the timestamped folder printed by `make demo` under `outputs/`. It shows three synthetic cases covering `aps_review`, `other_fault_review` and `insufficient_evidence`.
+
+The [local rehearsal](src/fleet_fault_triage/rehearsal.py) checks batch replay, label rejection, persisted review corrections, stale reviews, blocked promotion, rollback and investigation access. It also generates synthetic monitoring and cost records. [Automated tests](tests/) · [CI history](https://github.com/stefan-mcf/databricks-fleet-fault-triage/actions/workflows/checks.yml)
 
 ## Review in 2, 5 or 15 minutes
 
-- **2 minutes:** scan the triage framing, figures and tables above, then read [limitations and stopping point](docs/limitations.md).
-- **5 minutes:** read the [engineering case study](docs/case-study.md) and inspect [Databricks delivery](docs/databricks.md), [databricks.yml](databricks.yml) and [evidence provenance](evidence/provenance.json).
-- **15 minutes:** run `make demo` and `make check`, then trace the implementation from [data.py](src/fleet_fault_triage/data.py) and [model.py](src/fleet_fault_triage/model.py) through [evaluation.py](src/fleet_fault_triage/evaluation.py), [cloud.py](src/fleet_fault_triage/cloud.py) and [lifecycle.py](src/fleet_fault_triage/lifecycle.py).
+- **2 minutes** — Scan the triage problem, figure and tables above, then read [limitations and stopping point](docs/limitations.md).
+- **5 minutes** — Read the [engineering case study](docs/case-study.md) and inspect [Databricks delivery](docs/databricks.md), [databricks.yml](databricks.yml) and [evidence provenance](evidence/provenance.json).
+- **15 minutes** — Run `make demo` and `make check`, then trace the implementation from [data.py](src/fleet_fault_triage/data.py) and [model.py](src/fleet_fault_triage/model.py) through [evaluation.py](src/fleet_fault_triage/evaluation.py), [cloud.py](src/fleet_fault_triage/cloud.py) and [lifecycle.py](src/fleet_fault_triage/lifecycle.py).
 
 ## Evidence, dataset notices and reuse
 
-- **Source and evidence provenance:** The executable source preserves the **22-module Databricks scoring milestone** verbatim, with dependency-only security maintenance declared separately in [source-provenance.json](evidence/source-provenance.json). Public files under `evidence/` are allowlisted aggregate extracts indexed with source revisions, hashes and redactions in [provenance.json](evidence/provenance.json); withheld private records are not independently re-checkable from hashes alone, and no platform screenshots or live services have been fabricated.
-- **Dataset attribution and notices:** Scania CV AB / UCI, [APS Failure at Scania Trucks](https://archive.ics.uci.edu/dataset/421/aps+failure+at+scania+trucks), DOI [10.24432/C51S51](https://doi.org/10.24432/C51S51). Raw records, row-level derivatives, fitted weights and bundled model examples are excluded. The UCI page lists a CC BY 4.0 declaration and reproduces an older GPL v3-or-later donor notice; both are recorded without claiming one cancels the other—see [limitations](docs/limitations.md) and [methodology](docs/methodology.md#dataset-notices).
-- **Licence and citation:** Original code remains **all rights reserved** and is published for portfolio inspection rather than under an open-source licence. See [LICENSE.md](LICENSE.md), [snapshot status](docs/snapshot-status.md) and [CITATION.cff](CITATION.cff).
+- **Source and evidence.** The [source manifest](evidence/source-provenance.json) identifies the **22 unchanged runtime modules** and records dependency maintenance separately. The [evidence manifest](evidence/provenance.json) lists the source revisions, hashes and redactions for the five public extracts. The hashes alone cannot verify the withheld originals.
+- **Dataset.** Scania CV AB via UCI, [APS Failure at Scania Trucks](https://archive.ics.uci.edu/dataset/421/aps+failure+at+scania+trucks), DOI [10.24432/C51S51](https://doi.org/10.24432/C51S51). The public package excludes raw records, row-level derivatives, fitted weights and model examples. The [dataset notices](docs/methodology.md#dataset-notices) record both UCI’s CC BY 4.0 declaration and the older GPL v3-or-later donor notice.
+- **Licence and citation.** The original code is available for portfolio inspection with **all rights reserved**. [Licence](LICENSE.md) · [Research snapshot](docs/snapshot-status.md) · [Citation](CITATION.cff)
+
+**Stefan McFeeters** · [SM Systems](https://smsystems.au/) · [GitHub](https://github.com/stefan-mcf)
