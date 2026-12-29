@@ -8,8 +8,6 @@ Fleet Fault Triage classifies recorded truck faults for review by an Air Pressur
 
 On Scania’s external benchmark, the classifier referred **346 of 368 scored APS faults** to specialists. The queue also received 310 other faults, bringing the total to 656 referrals. The remaining 22 scored APS faults went to general review. A further 128 records had too little data to score.
 
-[Stefan McFeeters](https://github.com/stefan-mcf) of [SM Systems](https://smsystems.au/) developed the model in Python and scikit-learn and ran training and batch scoring on Azure Databricks.
-
 [Engineering case study](docs/case-study.md) · [Benchmark results](#measured-external-benchmark) · [Databricks workflow](docs/databricks.md) · [Run the demo](#run-the-synthetic-demo)
 
 ## The triage problem
