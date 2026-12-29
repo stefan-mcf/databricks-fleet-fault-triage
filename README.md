@@ -48,14 +48,17 @@ The selected scikit-learn estimator, [`HistGradientBoostingClassifier`](src/flee
 
 The [threshold search](src/fleet_fault_triage/model.py#L81-L127) minimised `10 × FP + 500 × FN` on the decision partition, subject to at least 85% recall. The weights are benchmark units. Actual workshop costs and staffing requirements would need separate measurement.
 
+The input checks quarantined no records. The 128 abstentions count towards coverage but are excluded from the performance metrics and the overlap check. The ranges below are 95% Wilson confidence intervals.
+
 | Metric | Result | Basis |
 | :--- | ---: | :--- |
-| Coverage | **99.2%** | 15,872 of 16,000 records scored. The model abstained on 128 records and the input checks quarantined none. |
-| Recall | **94.02%** | 346 of 368 scored APS faults reached a specialist. The 95% Wilson interval was 91.11% to 96.02%. |
-| Precision | **52.74%** | 346 of 656 referrals were APS faults. The 95% Wilson interval was 48.92% to 56.54%. |
-| Average precision | 0.9091 | Calculated across the 15,872 scored records. |
-| Incorrect routes | 332 | 310 false positives and 22 false negatives. The other 15,540 cases comprised 346 true positives and 15,194 true negatives. |
-| Exact overlap | 0 rows | No scored test input exactly matched a training input. The check excluded the 128 abstentions. |
+| Coverage | **99.2%** | 15,872 of 16,000 records scored |
+| Recall | **94.02%** | 346 of 368 scored APS faults referred (91.11% to 96.02%) |
+| Precision | **52.74%** | 346 of 656 referrals were APS faults (48.92% to 56.54%) |
+| Average precision | 0.9091 | 15,872 scores across all cutoffs |
+| Correct routes | 15,540 | 346 true positives and 15,194 true negatives |
+| Routing errors | 332 | 310 false positives and 22 false negatives |
+| Exact overlap | 0 rows | No scored test input matched a training input exactly |
 
 ![Of 656 specialist referrals, 346 were APS faults and 310 were other faults. Of 368 scored APS faults, 346 reached the specialist and 22 went to general review.](assets/aps-routing.svg)
 
@@ -103,11 +106,11 @@ The [local rehearsal](src/fleet_fault_triage/rehearsal.py) checks batch replay, 
 
 ## Review in 2, 5 or 15 minutes
 
-| Time | Review path |
-| :--- | :--- |
-| 2 min | Compare the [routing rules](#the-triage-problem) with the [benchmark results](#measured-external-benchmark) and read the [limitations](docs/limitations.md). |
-| 5 min | Read the [engineering case study](docs/case-study.md). Trace the [Databricks workflow](docs/databricks.md) from the [job definitions](databricks.yml) to the [recorded results](evidence/databricks-delivery.json). |
-| 15 min | Run the [synthetic demo](#run-the-synthetic-demo) and `make check`. Inspect the [automated tests](tests/), [CI history](https://github.com/stefan-mcf/databricks-fleet-fault-triage/actions/workflows/checks.yml) and [source map](#scope-and-architecture). |
+| Minutes | Review path |
+| ---: | :--- |
+| 2 | Compare the [routing rules](#the-triage-problem) with the [benchmark results](#measured-external-benchmark) and read the [limitations](docs/limitations.md). |
+| 5 | Read the [engineering case study](docs/case-study.md). Trace the [Databricks workflow](docs/databricks.md) from the [job definitions](databricks.yml) to the [recorded results](evidence/databricks-delivery.json). |
+| 15 | Run the [synthetic demo](#run-the-synthetic-demo) and `make check`. Inspect the [automated tests](tests/), [CI history](https://github.com/stefan-mcf/databricks-fleet-fault-triage/actions/workflows/checks.yml) and [source map](#scope-and-architecture). |
 
 ## Evidence, dataset notices and reuse
 
