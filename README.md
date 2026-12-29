@@ -102,13 +102,14 @@ Open **`case-review.html`** in the timestamped folder printed by `make demo` und
 
 The [local rehearsal](src/fleet_fault_triage/rehearsal.py) checks batch replay, label rejection, review corrections after restart, stale reviews, blocked promotion, rollback and investigation access. It also generates synthetic monitoring and cost records. These checks exercise local controls only. They do not reproduce the external benchmark, run Azure jobs or establish human acceptance.
 
-## Review in 2, 5 or 15 minutes
+### Regression tests
 
-| Minutes | Review path |
-| ---: | :--- |
-| 2 | Compare the [routing rules](#the-triage-problem) with the [benchmark results](#measured-external-benchmark) and read the [limitations](docs/limitations.md). |
-| 5 | Read the [engineering case study](docs/case-study.md). Trace the [Databricks workflow](docs/databricks.md) from the [job definitions](databricks.yml) to the [recorded results](evidence/databricks-delivery.json). |
-| 15 | Run the [synthetic demo](#run-the-synthetic-demo) and `make check`. Inspect the [automated tests](tests/), [CI history](https://github.com/stefan-mcf/databricks-fleet-fault-triage/actions/workflows/checks.yml) and [source map](#scope-and-architecture). |
+| Test | Expected behaviour |
+| :--- | :--- |
+| [Threshold selection](tests/test_model.py#L8-L18) | Cases with identical scores stay together. The chosen threshold gives the lowest cost among those that meet the recall target. |
+| [Batch replay](tests/test_application.py#L39-L54) | Repeating a batch returns its saved scores. Reusing the batch ID with different inputs leaves the original scores intact and raises an error. |
+| [Interrupted scoring](tests/test_application.py#L73-L84) | A timeout leaves no partial batch. A retry scores all three cases. |
+| [Published evidence](tests/test_publication.py#L283-L295) | Verification fails if an extract changes or the manifest omits one of the five files. |
 
 ## Evidence, dataset notices and reuse
 
