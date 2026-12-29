@@ -41,6 +41,22 @@ dev = [
     "ruff>=0.14,<1",
 ]
 
+[tool.hatch.build.targets.sdist]
+# A local demo or MLflow run must not become part of the public source archive.
+only-include = [
+  ".gitattributes", ".github/workflows/checks.yml", ".gitignore",
+  "AGENTS.md", "CITATION.cff", "LICENSE.md", "Makefile", "README.md",
+  "databricks.yml", "pyproject.toml", "uv.lock",
+  "assets", "docs", "evidence", "src/fleet_fault_triage", "tests", "tools",
+  "resources/bootstrap.sql", "resources/data-grants.sql", "resources/registry-grants.sql",
+  "resources/permissions.json", "resources/requirements-cloud.txt",
+  "resources/azure/main.json", "resources/azure/parameters.example.json",
+  "resources/approval.example.json", "resources/cloud.example.json",
+  "resources/operation.example.json", "resources/quote.example.json",
+  "resources/reconciliation.example.json", "resources/prompts", "resources/runbooks",
+]
+exclude = ["**/__pycache__", "*.pyc", ".DS_Store", ".env*", "*.pem", "*.key"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/fleet_fault_triage"]
 

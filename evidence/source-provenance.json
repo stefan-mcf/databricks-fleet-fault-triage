@@ -4,7 +4,7 @@
   "date": "2026-11-24",
   "original_source_snapshot_commit": "6e444e89be2f73cbbdd8f3c0901be1cddb88a621",
   "copied_files": 53,
-  "byte_identical_files": 48,
+  "byte_identical_files": 47,
   "runtime_source_files": 22,
   "runtime_source_files_byte_identical": true,
   "dependency_only_modernization": {
@@ -89,6 +89,7 @@
     "README, case study, evidence projections, figures, publication checks, demo launcher, CI and packaging metadata are newly authored.",
     "The historical scoring source is preserved verbatim; later compiled-assistant/financial-research modules are not shipped.",
     "The lock and cloud requirements record dependency updates for the public package. Historical execution evidence retains its original environment identity.",
+    "The source distribution selects public project paths explicitly to keep local demo outputs, MLflow runs and review notes out of the archive.",
     "No classifier algorithm, benchmark result or retrospective acceptance label was changed."
   ],
   "historical_execution_function_comparisons": [
@@ -141,9 +142,9 @@
       "original_path": "pyproject.toml",
       "source_commit": "6e444e89be2f73cbbdd8f3c0901be1cddb88a621",
       "source_sha256": "0cc4e3d050e65a4013ecd98a24707a34374826bdbc81bb4671c2e2e8d37d3644",
-      "sha256": "0cc4e3d050e65a4013ecd98a24707a34374826bdbc81bb4671c2e2e8d37d3644",
-      "byte_identical": true,
-      "adaptation": null
+      "sha256": "af7d405bf11346cd97df8252a2cd406bd017918c6ade693fc101057fb15bee51",
+      "byte_identical": false,
+      "adaptation": "Restricted Hatchling source distribution paths to the public snapshot. The wheel configuration and dependency declarations are unchanged."
     },
     {
       "path": "resources/approval.example.json",
