@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 728 424" width="728" height="424" role="img" aria-labelledby="title desc">
+  <title id="title">Fleet Fault Triage training and evaluation workflow</title>
+  <desc id="desc">The 60,000 training records split into 42,000 for development, 6,000 for calibration and 12,000 for threshold selection. Azure Databricks ran the fixed model recipe and registered version 1 in Unity Catalog. A single external test used 16,000 records. A separate Delta replay checked storage using 120 training records. The investigation assistant failed its separate release review.</desc>
+  <rect x=".5" y=".5" width="727" height="423" fill="#f1f3f3" stroke="#b3babb"/>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" fill="#121617" font-size="24">
+    <text x="36" y="35" font-weight="650" letter-spacing="-.5">60,000 training records</text>
+    <text x="692" y="34" text-anchor="end" font-family="SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600" letter-spacing="1.3" fill="#354d59">SM SYSTEMS</text>
+    <path d="M36 51H692" stroke="#a2abad"/>
+    <g text-anchor="middle">
+      <g font-size="28" font-weight="650">
+        <text x="144" y="86">42,000</text>
+        <text x="364" y="86">6,000</text>
+        <text x="584" y="86">12,000</text>
+      </g>
+      <g fill="#384345">
+        <text x="144" y="114">Development</text>
+        <text x="364" y="114">Calibration</text>
+        <text x="584" y="114">Decision</text>
+      </g>
+      <path d="M144 125V139H584V125M364 125V155" stroke="#536974" stroke-width="2.5" fill="none"/>
+      <rect x="36" y="155" width="656" height="46" fill="#283c46"/>
+      <text x="364" y="186" fill="#fff" font-weight="600">Model and threshold fixed</text>
+      <rect x="36" y="201" width="656" height="51" fill="#d9e3e7"/>
+      <text x="200" y="235" font-weight="600">Azure Databricks</text>
+      <path d="M332 226H396M386 217L396 226L386 235" stroke="#354d59" stroke-width="2.5" fill="none"/>
+      <text x="528" y="235" font-weight="600">Unity Catalog v1</text>
+      <path d="M364 252V268M200 285V268H528V285M193 278L200 285L207 278M521 278L528 285L535 278" stroke="#536974" stroke-width="2.5" fill="none"/>
+      <g font-weight="650" letter-spacing="-.5">
+        <text x="200" y="317">One external test</text>
+        <text x="528" y="317">Delta replay</text>
+      </g>
+      <g fill="#384345">
+        <text x="200" y="346">16,000 test records</text>
+        <text x="528" y="346">120 training records</text>
+      </g>
+    </g>
+    <path d="M36 369H692" stroke="#839198" stroke-width="1.5" stroke-dasharray="6 5"/>
+    <text x="36" y="405" fill="#384345">Separate assistant study</text>
+    <text x="692" y="405" text-anchor="end" font-weight="650">Rejected</text>
+  </g>
+</svg>
