@@ -14,14 +14,53 @@
       "uv.lock"
     ],
     "historical_lock_sha256": "4772ecdaba287f207bb9d3a6b2b4e8b328f4e01d6a546763f53d50d7ee11ac9c",
-    "current_lock_sha256": "574cc8e40df919ae0ea44e0a44f5c767ef03bfb9f0771b291058de6a644a2938",
+    "current_lock_sha256": "c7ff37f0d4145d29f96b55d975e77e53e7f27838b2f8438c9c34173d0b9f6f0a",
     "patch_changes": [
       "oauthlib4.0.0 to4.0.1",
       "pyasn1.6.4 to.6.5"
     ],
     "historical_execution_environment_claimed": false,
     "pre_security_patch_lock_sha256": "405ff1f5daae811d503061f6a602cd921b49c1a62a1e1df5b402ccabf77df06a",
-    "current_cloud_requirements_sha256": "c2052669431e5989f3f4140f9110575f1d1903c067bd14c4df324ccaf5eb7269",
+    "current_cloud_requirements_sha256": "34e9b3b65c0438d39e9482aa680bc7495c6bfa06103e2bbdbf1dcbb72587a027",
+    "dependency_refresh": {
+      "date": "2026-12-29",
+      "previous_lock_sha256": "574cc8e40df919ae0ea44e0a44f5c767ef03bfb9f0771b291058de6a644a2938",
+      "previous_cloud_requirements_sha256": "c2052669431e5989f3f4140f9110575f1d1903c067bd14c4df324ccaf5eb7269",
+      "upgrades": [
+        {
+          "name": "filelock",
+          "before": "4.2.4",
+          "after": "4.7.0"
+        },
+        {
+          "name": "mlflow",
+          "before": "3.17.2",
+          "after": "3.19.0"
+        },
+        {
+          "name": "mlflow-skinny",
+          "before": "3.17.2",
+          "after": "3.19.0"
+        },
+        {
+          "name": "mlflow-tracing",
+          "before": "3.17.2",
+          "after": "3.19.0"
+        },
+        {
+          "name": "sqlparse",
+          "before": "0.6.0",
+          "after": "0.6.1"
+        }
+      ],
+      "added": [
+        "python-multipart==0.0.37"
+      ],
+      "removed": [
+        "importlib-metadata==9.1.0",
+        "zipp==4.1.2"
+      ]
+    },
     "packaging_security_patch_changes": [
       {
         "name": "opentelemetry-api",
@@ -49,7 +88,7 @@
     "Registry SQL comments are self-contained and declare that the private executed ownership-transfer command is not included; executable SQL is unchanged.",
     "README, case study, evidence projections, figures, publication checks, demo launcher, CI and packaging metadata are newly authored.",
     "The historical scoring source is preserved verbatim; later compiled-assistant/financial-research modules are not shipped.",
-    "The dependency lock and cloud requirements carry two explicitly declared patch updates, not the historically executed environment identity.",
+    "The lock and cloud requirements record dependency updates for the public package. Historical execution evidence retains its original environment identity.",
     "No classifier algorithm, benchmark result or retrospective acceptance label was changed."
   ],
   "historical_execution_function_comparisons": [
@@ -219,9 +258,9 @@
       "original_path": "resources/requirements-cloud.txt",
       "source_commit": "cd13560ba2ae7b5ee6a26a1a59460d0c9dfe3e43",
       "source_sha256": "1ab3f79133d0d5bb15d25538ffa0868519575375a4be2433f5cbbd996d317cd5",
-      "sha256": "c2052669431e5989f3f4140f9110575f1d1903c067bd14c4df324ccaf5eb7269",
+      "sha256": "34e9b3b65c0438d39e9482aa680bc7495c6bfa06103e2bbdbf1dcbb72587a027",
       "byte_identical": false,
-      "adaptation": "Dependency-only packaging security patch for CVE-2026-126360: OpenTelemetry API/SDK1.45.1 to1.45.2 and semantic-conventions0.66b1 to0.66b2. Cloud requirements regenerated from the matching lock with declared uv export; no runtime source changed."
+      "adaptation": "Regenerated from the public lock with the recorded uv export command. Includes the OpenTelemetry patch for CVE-2026-126360 and the MLflow and sqlparse updates. Excludes development dependencies."
     },
     {
       "path": "resources/runbooks/finops.json",
@@ -489,9 +528,9 @@
       "original_path": "uv.lock",
       "source_commit": "cd13560ba2ae7b5ee6a26a1a59460d0c9dfe3e43",
       "source_sha256": "405ff1f5daae811d503061f6a602cd921b49c1a62a1e1df5b402ccabf77df06a",
-      "sha256": "574cc8e40df919ae0ea44e0a44f5c767ef03bfb9f0771b291058de6a644a2938",
+      "sha256": "c7ff37f0d4145d29f96b55d975e77e53e7f27838b2f8438c9c34173d0b9f6f0a",
       "byte_identical": false,
-      "adaptation": "Dependency-only packaging security patch for CVE-2026-126360: OpenTelemetry API/SDK1.45.1 to1.45.2 and semantic-conventions0.66b1 to0.66b2. Cloud requirements regenerated from the matching lock with declared uv export; no runtime source changed."
+      "adaptation": "Includes the OpenTelemetry patch for CVE-2026-126360 and subsequent filelock, MLflow and sqlparse upgrades. The dependency refresh records all version changes and transitive additions and removals."
     },
     {
       "path": "tests/test_application.py",
